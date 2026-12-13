@@ -3,9 +3,10 @@
 A custom card for home assistant that utilizes tabs to segregate individual cards.
 
 This is the [SeanChengN maintained fork](https://github.com/SeanChengN/tabbed-card)
-of kinghat/tabbed-card. Local candidate `v0.4.0-beta.6` adds opt-in tab lazy loading
-to the responsive grid and lifecycle fixes. Lazy loading has not been accepted
-in live Home Assistant. The previous published prerelease is `v0.4.0-beta.4`.
+of kinghat/tabbed-card. Prerelease `v0.4.0-beta.6` adds a container-responsive
+content grid, child lifecycle fixes and opt-in tab lazy loading. Basic chart
+visibility with lazy loading is user-confirmed; the full live Home Assistant
+interaction and performance checks remain pending.
 See [maintenance, candidate installation and rollback](docs/MAINTENANCE.md).
 
 ![Tabbed Card](assets/tabbed-card.png)

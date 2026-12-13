@@ -1,31 +1,47 @@
-# v0.4.0-beta.6 local candidate (unpublished)
+# v0.4.0-beta.6
+
+Adds `custom:tabbed-card-grid` in the existing resource, with container-width
+responsive columns, full-row children and visual-editor controls. Resizing
+preserves child instances and source order. Existing Tabbed Card YAML remains
+compatible; adopting the grid is optional. This release includes the grid and
+lifecycle changes from the unpublished beta.5 candidate.
 
 Adds `options.lazyLoad: true` and a visual-editor checkbox. The default stays
 eager. Lazy tabs create once on first visit, share pending async work, reuse
 cached instances and retain state propagation to every created tab. Preview
 selection can load an unvisited target. Hidden cards are not destroyed.
+Keep lazy loading off for popup/deep-link cards that must initialize before
+their tab is first visited.
 
-Candidate packages now include a matching optional `tabbed-card.js.gz`, its
-SHA256 and manifest hash. Installation guidance explains why a stale sibling
-gzip can serve an older version after replacing only the JavaScript.
-See [P2 validation and remaining live checks](LAZY_LOADING_VALIDATION.md).
+Child lifecycle fixes avoid forwarding undefined `hass`, discard obsolete async
+results, isolate failed children, and retain state and listeners after rebuilds.
 
-# v0.4.0-beta.5 local candidate (unpublished)
+## Installation
 
-Adds `custom:tabbed-card-grid` in the same resource, with container-width
-responsive columns and full-row children. The visual editor supports grid
-settings and spans while preserving nested navigation, unknown fields and
-Bubble popup editing protections. Layout changes reuse business-card instances.
+In HACS, enable beta versions and select `v0.4.0-beta.6`, then hard-refresh each
+browser. The resource remains `tabbed-card.js`; both card types are in that file.
+Do not load the upstream bundle or a separate editor bridge alongside this fork.
 
-Separately fixes child lifecycle handling: no undefined `hass`, stale async
-results are discarded, failed children remain isolated, and rebuilt references
-receive state and listeners. Direct tab children are still eager; lazy loading
-is deferred until P0 acceptance.
+Manual packages include a matching optional `tabbed-card.js.gz` and SHA256 files
+for both assets. When replacing an existing installation, replace both files
+with the matching pair, or rename the old gzip to a recoverable backup before
+replacing only the JavaScript. A stale sibling gzip can otherwise serve the old
+bundle even after a hard refresh. Do not register the gzip as another resource.
+See the attached INSTALL.md for installation and rollback.
 
-32 regression tests, TypeScript/build, local HACS packaging and real Chromium
-grid geometry passed. Live HA/Sections compatibility and HA chart-performance
-comparisons are pending. This candidate has not been pushed, published or
-deployed. See [validation and remaining acceptance](NATIVE_GRID_VALIDATION.md).
+## Validation and remaining acceptance
+
+40 automated tests, TypeScript/build, local HACS packaging and privacy checks
+passed. Isolated real Chromium checks cover eager and lazy modes at nine
+container widths each, mobile geometry, tab switching and stable child instances.
+Basic chart visibility with lazy loading is user-confirmed in Home Assistant.
+
+Full live sidebar/mobile, brush/sync, all-tab, navigation, Sections and extended
+lifecycle acceptance remains pending. The three-way cold/warm HA performance
+comparison has not been measured; no performance percentage is claimed.
+Publication does not update an existing Home Assistant deployment. Earlier
+releases remain available for rollback. See the [grid validation](NATIVE_GRID_VALIDATION.md)
+and [lazy-loading validation](LAZY_LOADING_VALIDATION.md).
 
 # v0.4.0-beta.4
 

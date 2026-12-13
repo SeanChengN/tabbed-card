@@ -83,3 +83,12 @@ Initialization counts in synthetic fixtures do not establish real history-WS
 request counts, first-visible-chart time or heap improvements. Do not infer a
 performance percentage from those counts. There was no push, GitHub release,
 HACS publication or device service call in this continuation.
+
+## Prerelease preparation on 2026-12-14
+
+The beta.6 prerelease retains the acceptance limits above. A fresh release check
+passed all 40 tests, TypeScript/build, local HACS packaging and bundle privacy
+checks, with an unchanged runtime bundle. The remaining live HA matrix and
+three-way performance comparison are still outstanding. The package manifest
+continues to record independent acceptance as pending; publication is separate
+from deployment and full runtime acceptance.

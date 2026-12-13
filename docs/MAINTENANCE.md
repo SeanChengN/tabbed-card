@@ -47,8 +47,8 @@ has not been run as part of this candidate preparation.
 
 ## Candidate installation and rollback
 
-The local `0.4.0-beta.6` candidate adds opt-in lazy loading to the native grid
-and lifecycle fixes. It is not published in HACS. See the separate
+Prerelease `0.4.0-beta.6` adds opt-in lazy loading to the native grid
+and lifecycle fixes. Enable beta versions in HACS to select this release. See the separate
 [P0/P1 validation](NATIVE_GRID_VALIDATION.md) and [P2 validation](LAZY_LOADING_VALIDATION.md).
 
 Keep the currently accepted dashboard running while evaluating the candidate
@@ -77,7 +77,7 @@ the JavaScript exactly. Do not load the `.gz` as a second HA resource.
 
 Published prereleases can be selected in HACS by enabling beta versions. After
 updating, hard-refresh each browser or clear the Home Assistant frontend cache.
-The beta.4 release is available for manual acceptance; publication does not
+The beta.6 release is available for manual acceptance; publication does not
 mean it has passed live Home Assistant testing or update an existing deployment.
 
 Rollback restores the previous resource URLs (including the editor bridge if
