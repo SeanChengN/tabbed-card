@@ -3,9 +3,10 @@
 A custom card for home assistant that utilizes tabs to segregate individual cards.
 
 This is the [SeanChengN maintained fork](https://github.com/SeanChengN/tabbed-card)
-of kinghat/tabbed-card. Prerelease `v0.4.0-beta.4` fixes tab icon/title alignment
-on desktop and mobile. Independent Home Assistant acceptance of this version
-is pending.
+of kinghat/tabbed-card. Prerelease `v0.4.0-beta.6` adds a container-responsive
+content grid, child lifecycle fixes and opt-in tab lazy loading. Basic chart
+visibility with lazy loading is user-confirmed; the full live Home Assistant
+interaction and performance checks remain pending.
 See [maintenance, candidate installation and rollback](docs/MAINTENANCE.md).
 
 ![Tabbed Card](assets/tabbed-card.png)
@@ -26,6 +27,7 @@ type: custom:tabbed-card
 options?:
   defaultTabIndex?: number
   tabWidthMode?: equal | dynamic
+  lazyLoad?: boolean
 styles?:
 attributes?:
   label?: string
@@ -100,6 +102,7 @@ You can apply global and per tab configuration to your card. Global configuratio
 | ----------------- | ------- | ------------------------------ |
 | `defaultTabIndex` | `0`     | tab to display on first render |
 | `tabWidthMode` | unset | `equal` shares the available width; `dynamic` fits labels and scrolls. Unset keeps upstream sizing. |
+| `lazyLoad` | `false` | Create each tab's child on its first visit, then reuse it. |
 
 ```yaml
 type: custom:tabbed-card
@@ -214,6 +217,91 @@ tabs:
 
 Thanks for the support and services provided ![Home Assistant](https://avatars.githubusercontent.com/u/13844975?s=24) [Home Assistant](https://www.home-assistant.io/), ![HACS](https://avatars.githubusercontent.com/u/56713226?s=24) [HACS](https://hacs.xyz/) and ![lit](https://avatars.githubusercontent.com/u/18489846?s=24) [lit](https://lit.dev/) 🥰 Aslo, thanks to the [swipe-card](https://github.com/bramkragten/swipe-card) for inspiration and all of the other open source cards/projects as references.
 
+
+## Responsive content grid
+
+`custom:tabbed-card-grid` is included in the same `tabbed-card.js` resource. It
+works inside `tabs[].card` or as a standalone card, without layout-card. Existing
+tabs, vertical/horizontal stacks and HA grids keep their configuration and behavior.
+`options.tabWidthMode` still controls only the tab bar.
+
+| Property | Default | Allowed values |
+| --- | --- | --- |
+| `cards` | required | Ordered array of child card configurations; an empty array is allowed |
+| `max_columns` | `2` | Integer from 1 to 4 |
+| `min_column_width` | `360` | Positive CSS pixel width |
+| `gap` | `8` | Non-negative CSS pixels |
+| Child `tabbed_grid.span` | `1` | `1` or `full` (whole row) |
+
+```yaml
+type: custom:tabbed-card
+tabs:
+  - attributes:
+      label: Load
+    card:
+      type: custom:tabbed-card-grid
+      max_columns: 2
+      min_column_width: 360
+      gap: 8
+      cards:
+        - type: markdown
+          content: Total power (example)
+        - type: markdown
+          content: Phase balance (example)
+        - type: markdown
+          content: Shared time selector (example)
+          tabbed_grid:
+            span: full
+        - type: markdown
+          content: Phase power (example)
+        - type: markdown
+          content: Phase voltage (example)
+```
+
+Columns follow the **container content width**, including sidebar and preview
+panel changes. With the defaults, two columns start at 728px. An initially hidden
+or disconnected grid starts at one column. Resizing changes only CSS layout,
+preserving child instances and source order. Full-row cards remain full-width
+on phones. No fixed card height, extra `ha-card` background, or dense reordering
+is imposed. HA Sections handles the outer `grid_options`; the inner grid exposes
+`getGridOptions()` with automatic rows and an estimated `getCardSize()`.
+
+The editor offers grid settings, child span, recursive container navigation and
+advanced YAML. `tabbed_grid` is preserved in saved YAML and withheld from native
+child editors and runtime card factories. Unknown metadata keys also survive
+child edits. A failed child shows its own diagnostic message.
+
+Tabs create their direct child cards eagerly by default and mount only the selected
+tab. The tab bar does not wait for every child to finish. Valid `hass` reaches
+all cached tabs; an uninitialized value is never forwarded. Async creations
+that belong to a replaced config or disconnected owner are discarded, and
+`ll-rebuild` replaces the stored child reference with listeners and state intact.
+
+Set `options.lazyLoad: true` to create only the initial selected tab, then each
+other tab on its first visit. The tab bar appears independently of async card
+creation. Quick switches share pending work; returning to a visited tab reuses
+its card and synchronizes the latest valid state before mounting. All created
+tabs keep receiving state, including cached inactive tabs. There is no
+destroy-on-hide behavior, and cached cards can still perform background work.
+
+An unvisited lazy tab has no child instance or global listeners. Keep lazy
+loading off for containers with popup hash/deep-link or other behavior that
+must initialize before first visiting that tab. Preview selection can create
+its target tab without persisting that selection or steering a normal card.
+The editor has an explicit lazy-loading checkbox; existing YAML is unchanged.
+See [the opt-in example](examples/lazy-tabs.yaml) and
+[P2 validation](docs/LAZY_LOADING_VALIDATION.md).
+
+To migrate a layout-card grid, replace the container type, remove `layout_type`
+and `layout`, and remove child `view_layout.grid-area`. Keep the `cards` array
+in reading order and mark the shared selector with `tabbed_grid.span: full`.
+Keep chart entities, sync groups, brush and follow options as they were.
+See [the synthetic three-tab example](examples/responsive-grid.yaml).
+The local power-dashboard migration helper is `scripts/migrate-layout-grid.py`
+(requires PyYAML). Pass the source YAML and a new output under `artifacts/`;
+it refuses to overwrite an existing file, preserves the other views byte for
+byte, and verifies the 28/12 chart counts and shared Range Bar sync invariants.
+Household dashboard YAML must never be committed as an example or fixture.
 
 ## Visual editor
 

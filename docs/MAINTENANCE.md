@@ -25,7 +25,8 @@ Run `pnpm install --frozen-lockfile`, `pnpm test`, `pnpm build` and
 the playground stubs HA card editors and never connects to a home or calls
 device services. It is a UI smoke environment, not proof of live HA acceptance.
 
-`pnpm package` writes the candidate JavaScript, SHA256 and provenance manifest
+`pnpm package` writes the candidate JavaScript, a matching optional gzip copy,
+SHA256 files and provenance manifest
 under artifacts/. No GitHub release, tag or HA deployment is created by it.
 The manual Build candidate workflow provides the same package with a three-day
 artifact retention. Validate uses pull requests/manual dispatch without nightly
@@ -46,6 +47,10 @@ has not been run as part of this candidate preparation.
 
 ## Candidate installation and rollback
 
+Prerelease `0.4.0-beta.6` adds opt-in lazy loading to the native grid
+and lifecycle fixes. Enable beta versions in HACS to select this release. See the separate
+[P0/P1 validation](NATIVE_GRID_VALIDATION.md) and [P2 validation](LAZY_LOADING_VALIDATION.md).
+
 Keep the currently accepted dashboard running while evaluating the candidate
 in a separate HA test instance or isolated playground. Before any later HA
 switch, back up the latest resource list and dashboard configuration. Replace
@@ -55,14 +60,24 @@ The fork and original register the same elements and must never be loaded togeth
 
 For manual installation after approval, copy the candidate bundle to
 `/config/www/tabbed-card/tabbed-card.js` and register
-`/local/tabbed-card/tabbed-card.js?v=0.4.0-beta.4` as a JavaScript module.
+`/local/tabbed-card/tabbed-card.js?v=0.4.0-beta.6` as a JavaScript module.
 Existing `type: custom:tabbed-card` YAML is retained. Once a release is explicitly
 approved and published, the fork can be added as a HACS custom dashboard repository.
 No beta release is promised to be available in HACS before publication.
 
+For an existing installation, use the path actually registered in HA resources
+(HACS-managed copies often live under `www/community/tabbed-card/`). Check for
+a sibling `tabbed-card.js.gz`: HA can serve that precompressed file instead of
+the new `.js`, even with a fresh query string and a hard refresh. Replace both
+files with the matching candidate pair, or move/rename the old gzip to a unique
+recoverable backup before replacing only the JavaScript. Never leave a stale
+gzip under its active name. Verify the served, decoded JavaScript's SHA256,
+then hard-refresh. The manifest records both hashes; decompression must match
+the JavaScript exactly. Do not load the `.gz` as a second HA resource.
+
 Published prereleases can be selected in HACS by enabling beta versions. After
 updating, hard-refresh each browser or clear the Home Assistant frontend cache.
-The beta.4 release is available for manual acceptance; publication does not
+The beta.6 release is available for manual acceptance; publication does not
 mean it has passed live Home Assistant testing or update an existing deployment.
 
 Rollback restores the previous resource URLs (including the editor bridge if

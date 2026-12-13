@@ -162,3 +162,47 @@ test('width reset retains newly changed defaults and unknown options', () => {
   assert.deepEqual(editor._config.options.futureOption,fixture.options.futureOption);
   assert.equal(editor._config.options.tabWidthMode,undefined);editor.remove();
 });
+
+test('lazy loading is opt-in and form changes preserve unknown options across width resets',()=>{
+  const editor=create();const checkbox=editor.shadowRoot.querySelector('[aria-label="Lazy-load tab contents"]');
+  assert.equal(checkbox.checked,false);assert.equal(editor._config.options.lazyLoad,undefined);
+  checkbox.checked=true;checkbox.dispatchEvent(new Event('change'));assert.equal(editor._config.options.lazyLoad,true);
+  const width=editor.shadowRoot.querySelector('[aria-label="Tab width"]');width.value='equal';width.dispatchEvent(new Event('change'));
+  width.value='';width.dispatchEvent(new Event('change'));assert.equal(editor._config.options.lazyLoad,true);
+  assert.deepEqual(editor._config.options.futureOption,fixture.options.futureOption);
+  checkbox.checked=false;checkbox.dispatchEvent(new Event('change'));assert.equal(editor._config.options.lazyLoad,false);editor.remove();
+});
+
+test('responsive grid forms, native editors and YAML preserve child spans and unknown settings',async()=>{
+  const initial=structuredClone(fixture);
+  initial.tabs[0].card={type:'custom:tabbed-card-grid',future:{keep:true},cards:[
+    {type:'markdown',content:'First',tabbed_grid:{span:'full',future:true}},
+    {type:'custom:expander-card',cards:[],expanded:true},
+  ]};
+  const editor=create();editor.setConfig(initial);const changes=[];
+  editor.addEventListener('config-changed',e=>changes.push(e.detail.config));
+  click(editor,'Edit · Rooms');
+  const max=editor.shadowRoot.querySelector('[aria-label="Maximum columns (1–4)"]');
+  max.value='0';max.dispatchEvent(new Event('change'));assert.equal(changes.length,0);
+  max.value='3';max.dispatchEvent(new Event('change'));assert.equal(changes.at(-1).tabs[0].card.max_columns,3);
+  click(editor,'Edit · 1. markdown');await tick();
+  assert.equal(editor._native.value.tabbed_grid,undefined);
+  const native=editor._native;native.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{type:'markdown',content:'Changed'}}}));
+  assert.deepEqual(changes.at(-1).tabs[0].card.cards[0].tabbed_grid,{span:'full',future:true});
+  const span=editor.shadowRoot.querySelector('[aria-label="Grid span"]');span.value='1';span.dispatchEvent(new Event('change'));
+  native.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{type:'markdown',content:'Again'}}}));
+  assert.equal(changes.at(-1).tabs[0].card.cards[0].tabbed_grid.span,1);
+  click(editor,'← Back');editor.shadowRoot.querySelector('[aria-label="1. markdown Down"]').click();
+  assert.equal(editor._config.tabs[0].card.cards[1].tabbed_grid.span,1);
+  click(editor,'Add responsive grid');assert.equal(editor._config.tabs[0].card.cards.at(-1).type,'custom:tabbed-card-grid');
+  click(editor,'Edit container YAML');await tick();const yaml=editor._native;
+  yaml.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{...yaml.value,gap:12}}}));
+  assert.deepEqual(editor._config.tabs[0].card.future,{keep:true});
+  assert.deepEqual(editor._config.tabs[1],initial.tabs[1]);
+  const previous=structuredClone(editor._config);
+  yaml.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{...yaml.value,max_columns:9}}}));
+  assert.deepEqual(editor._config,previous);editor.remove();
+  const standalone=document.createElement('tabbed-card-editor');document.body.append(standalone);
+  standalone.setConfig({type:'custom:tabbed-card-grid',cards:[]});
+  assert.ok(standalone.shadowRoot.querySelector('[aria-label="Gap (px)"]'));standalone.remove();
+});

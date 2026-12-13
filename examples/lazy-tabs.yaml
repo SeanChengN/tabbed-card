@@ -1,0 +1,29 @@
+type: custom:tabbed-card
+options:
+  defaultTabIndex: 0
+  tabWidthMode: equal
+  lazyLoad: true
+tabs:
+  - attributes:
+      label: Load
+    card:
+      type: custom:tabbed-card-grid
+      cards:
+        - type: markdown
+          content: Total power (example)
+        - type: markdown
+          content: Phase balance (example)
+        - type: markdown
+          content: Shared time selector (example)
+          tabbed_grid:
+            span: full
+  - attributes:
+      label: Energy
+    card:
+      type: markdown
+      content: Created on first visit (example)
+  - attributes:
+      label: Grid
+    card:
+      type: markdown
+      content: Created on first visit (example)
