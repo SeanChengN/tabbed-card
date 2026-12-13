@@ -3,9 +3,9 @@
 A custom card for home assistant that utilizes tabs to segregate individual cards.
 
 This is the [SeanChengN maintained fork](https://github.com/SeanChengN/tabbed-card)
-of kinghat/tabbed-card. Prerelease `v0.4.0-beta.4` fixes tab icon/title alignment
-on desktop and mobile. Independent Home Assistant acceptance of this version
-is pending.
+of kinghat/tabbed-card. Local candidate `v0.4.0-beta.5` adds a responsive content
+grid and child lifecycle fixes. It has not been published or accepted in live
+Home Assistant. The previous published prerelease is `v0.4.0-beta.4`.
 See [maintenance, candidate installation and rollback](docs/MAINTENANCE.md).
 
 ![Tabbed Card](assets/tabbed-card.png)
@@ -281,6 +281,11 @@ and `layout`, and remove child `view_layout.grid-area`. Keep the `cards` array
 in reading order and mark the shared selector with `tabbed_grid.span: full`.
 Keep chart entities, sync groups, brush and follow options as they were.
 See [the synthetic three-tab example](examples/responsive-grid.yaml).
+The local power-dashboard migration helper is `scripts/migrate-layout-grid.py`
+(requires PyYAML). Pass the source YAML and a new output under `artifacts/`;
+it refuses to overwrite an existing file, preserves the other views byte for
+byte, and verifies the 28/12 chart counts and shared Range Bar sync invariants.
+Household dashboard YAML must never be committed as an example or fixture.
 
 ## Visual editor
 

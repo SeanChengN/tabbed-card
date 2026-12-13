@@ -46,6 +46,10 @@ has not been run as part of this candidate preparation.
 
 ## Candidate installation and rollback
 
+The local `0.4.0-beta.5` candidate adds the native responsive grid and lifecycle
+fixes. It is not published in HACS. Its separate P0/P1 implementation and local
+validation are described in [NATIVE_GRID_VALIDATION.md](NATIVE_GRID_VALIDATION.md).
+
 Keep the currently accepted dashboard running while evaluating the candidate
 in a separate HA test instance or isolated playground. Before any later HA
 switch, back up the latest resource list and dashboard configuration. Replace
@@ -55,7 +59,7 @@ The fork and original register the same elements and must never be loaded togeth
 
 For manual installation after approval, copy the candidate bundle to
 `/config/www/tabbed-card/tabbed-card.js` and register
-`/local/tabbed-card/tabbed-card.js?v=0.4.0-beta.4` as a JavaScript module.
+`/local/tabbed-card/tabbed-card.js?v=0.4.0-beta.5` as a JavaScript module.
 Existing `type: custom:tabbed-card` YAML is retained. Once a release is explicitly
 approved and published, the fork can be added as a HACS custom dashboard repository.
 No beta release is promised to be available in HACS before publication.

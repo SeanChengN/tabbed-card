@@ -1,3 +1,20 @@
+# v0.4.0-beta.5 local candidate (unpublished)
+
+Adds `custom:tabbed-card-grid` in the same resource, with container-width
+responsive columns and full-row children. The visual editor supports grid
+settings and spans while preserving nested navigation, unknown fields and
+Bubble popup editing protections. Layout changes reuse business-card instances.
+
+Separately fixes child lifecycle handling: no undefined `hass`, stale async
+results are discarded, failed children remain isolated, and rebuilt references
+receive state and listeners. Direct tab children are still eager; lazy loading
+is deferred until P0 acceptance.
+
+32 regression tests, TypeScript/build, local HACS packaging and real Chromium
+grid geometry passed. Live HA/Sections compatibility and HA chart-performance
+comparisons are pending. This candidate has not been pushed, published or
+deployed. See [validation and remaining acceptance](NATIVE_GRID_VALIDATION.md).
+
 # v0.4.0-beta.4
 
 Fixes tab icons sitting lower than their titles on both desktop and mobile.
