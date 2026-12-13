@@ -3,13 +3,10 @@ import { customElement, state, property, eventOptions } from "lit/decorators.js"
 import { styleMap } from "lit/directives/style-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import {
-  getLovelace,
-  hasConfigOrEntityChanged,
   HomeAssistant,
   LovelaceCard,
   LovelaceCardConfig,
   LovelaceCardEditor,
-  LovelaceConfig,
 } from "custom-card-helpers";
 import "./registry-patch.ts";
 import "./tabbed-card-editor";
@@ -27,10 +24,11 @@ import type { TabConfig, TabbedCardConfig } from "./types";
 import { defaultIndex } from "./editor-model";
 import { readAt } from "./editor-model";
 import { tabLayout } from "./tab-layout";
+import { ChildCards } from "./child-cards";
 import { SELECTION_EVENT, getSelection, previewMatches, findPreviewTarget } from "./editor-preview";
 
 interface RenderedTab {
-  card: LovelaceCard;
+  card?: LovelaceCard;
   attributes?: TabConfig["attributes"];
   styles?: TabConfig["styles"];
 }
@@ -62,10 +60,15 @@ export class TabbedCard extends LitElement {
     this.requestUpdate();
   };
   @property() protected selectedTabIndex = 0;
-  @property() private _helpers: any;
-
   @state() private _config!: TabbedCardConfig;
-  @state() private _tabs!: RenderedTab[];
+  private _children = new ChildCards(() => this.requestUpdate());
+  private get _tabs(): RenderedTab[] {
+    return this._config.tabs.map((tab, index) => ({
+      styles: tab.styles,
+      attributes: {...this._config.attributes, ...tab.attributes},
+      card: this._children.entries[index]?.card,
+    }));
+  }
   @property() protected _styles = {
     "--mdc-theme-primary": "var(--primary-text-color)", // Color of the activated tab's text, indicator, and ripple.
     "--mdc-tab-text-label-color-default":
@@ -74,17 +77,16 @@ export class TabbedCard extends LitElement {
     "--mdc-typography-button-font-size": "14px",
   };
 
-  private async loadCardHelpers() {
-    this._helpers = await (window as any).loadCardHelpers();
-  }
-
   connectedCallback() {
     super.connectedCallback();
+    this._children.setHass(this.hass);
+    this._children.connect();
     window.addEventListener(SELECTION_EVENT, this._selectionListener);
     this._selectionListener();
   }
 
   disconnectedCallback() {
+    this._children.disconnect();
     window.removeEventListener(SELECTION_EVENT, this._selectionListener);
     this._clearOutline();
     super.disconnectedCallback();
@@ -140,90 +142,48 @@ export class TabbedCard extends LitElement {
   }
 
   public setConfig(config: TabbedCardConfig) {
-    if (!config || !Array.isArray(config.tabs)) {
-      throw new Error("A tabs array is required.");
+    if (!config || !Array.isArray(config.tabs) || !config.tabs.length) {
+      throw new Error("A non-empty tabs array is required.");
     }
+    if (config.tabs.some(tab => !tab?.card || typeof tab.card.type !== 'string')) throw new Error('Each tab needs a card type.');
     if (!this._config || this._config.options?.defaultTabIndex !== config.options?.defaultTabIndex) {
       this.selectedTabIndex = defaultIndex(config);
     } else {
       this.selectedTabIndex = Math.min(this.selectedTabIndex, Math.max(0, config.tabs.length - 1));
     }
-    this._config = config;
+    this._config = structuredClone(config);
 
     this._styles = {
       ...this._styles,
       ...this._config.styles,
     };
 
-    this.loadCardHelpers();
+    this._children.setHass(this.hass);
+    this._children.configure(config.tabs.map(tab => tab.card));
     this._selectionListener();
   }
 
   protected willUpdate(
     _changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>,
   ): void {
-    if (this._helpers && (_changedProperties.has("_helpers") || _changedProperties.has("_config"))) {
-      this._createTabs(this._config);
-    }
-    if (_changedProperties.has("hass") && this._tabs?.length) {
-      this._tabs.forEach((tab) => (tab.card.hass = this.hass));
-    }
+    if (_changedProperties.has("hass")) this._children.setHass(this.hass);
   }
 
-  async _createTabs(config: TabbedCardConfig) {
-    const tabs = await Promise.all(
-      config.tabs.map(async (tab) => {
-        return {
-          styles: tab?.styles,
-          attributes: { ...config?.attributes, ...tab?.attributes },
-          card: await this._createCard(tab.card),
-        };
-      }),
-    );
-
-    if (config === this._config) this._tabs = tabs;
-  }
-
-  async _createCard(cardConfig: LovelaceCardConfig) {
-    const cardElement = await this._helpers.createCardElement(cardConfig);
-
-    cardElement.hass = this.hass;
-
-    cardElement.addEventListener(
-      "ll-rebuild",
-      (ev: Event) => {
-        ev.stopPropagation();
-        this._rebuildCard(cardElement, cardConfig);
-      },
-      { once: true },
-    );
-
-    return cardElement;
-  }
-
-  async _rebuildCard(
-    cardElement: LovelaceCard,
-    cardConfig: LovelaceCardConfig,
-  ) {
-    console.log("_rebuildCard: ", cardElement, cardConfig);
-
-    const newCardElement = await this._helpers.createCardElement(cardConfig);
-
-    cardElement.replaceWith(newCardElement);
-
-    // TODO: figure out a way to update the tabs array with the rebuilt card
-    // this._tabs.splice(this._tabs.indexOf(cardElement), 1, newCardElement);
+  public async getCardSize(): Promise<number> {
+    return await this._children.entries[this.selectedTabIndex]?.card?.getCardSize?.() || 1;
   }
 
   render() {
-    if (!this.hass || !this._config || !this._helpers || !this._tabs?.length) {
+    if (!this._config) {
       return html``;
     }
 
     return html`
       <mwc-tab-bar
-        @MDCTabBar:activated=${(ev: mwcTabBarEvent) =>
-        (this.selectedTabIndex = ev.detail.index)}
+        @MDCTabBar:activated=${(ev: mwcTabBarEvent) => {
+          const index = ev.detail.index;
+          if (Number.isInteger(index) && index >= 0 && index < this._config.tabs.length) this.selectedTabIndex = index;
+        }}
         style=${styleMap(this._styles)}
         .activeIndex=${this.selectedTabIndex}
       >
@@ -256,7 +216,7 @@ export class TabbedCard extends LitElement {
         @ll-create-card=${this._guardPopupEditor}
       >
         <article>
-          ${this._tabs.find((_, index) => index == this.selectedTabIndex)?.card}
+          ${this._tabs[this.selectedTabIndex]?.card ?? html`<span role="status">Loading card…</span>`}
         </article>
       </section>
     `;

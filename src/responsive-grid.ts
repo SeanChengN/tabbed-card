@@ -1,4 +1,4 @@
-import { LitElement, html, css } from "lit";
+import { LitElement, html, css, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { HomeAssistant, LovelaceCardEditor } from "custom-card-helpers";
@@ -55,7 +55,9 @@ export class TabbedCardGrid extends LitElement {
     super.disconnectedCallback();
   }
 
-  protected willUpdate() { this.childrenState.setHass(this.hass); }
+  protected willUpdate(changed: PropertyValues) {
+    if (changed.has('hass')) this.childrenState.setHass(this.hass);
+  }
 
   public async getCardSize(): Promise<number> {
     const sizes = await Promise.all(this.childrenState.entries.map(async entry => {

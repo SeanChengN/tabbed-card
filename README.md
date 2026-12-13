@@ -268,6 +268,14 @@ advanced YAML. `tabbed_grid` is preserved in saved YAML and withheld from native
 child editors and runtime card factories. Unknown metadata keys also survive
 child edits. A failed child shows its own diagnostic message.
 
+Tabs still create their direct child cards eagerly and mount only the selected
+tab. The tab bar does not wait for every child to finish. Valid `hass` reaches
+all cached tabs; an uninitialized value is never forwarded. Async creations
+that belong to a replaced config or disconnected owner are discarded, and
+`ll-rebuild` replaces the stored child reference with listeners and state intact.
+There is no lazy-loading option in this candidate; it requires separate P0
+acceptance and testing.
+
 To migrate a layout-card grid, replace the container type, remove `layout_type`
 and `layout`, and remove child `view_layout.grid-area`. Keep the `cards` array
 in reading order and mark the shared selector with `tabbed_grid.span: full`.
