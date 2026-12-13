@@ -9,6 +9,7 @@ globalThis.requestAnimationFrame=window.requestAnimationFrame.bind(window);
 globalThis.cancelAnimationFrame=window.cancelAnimationFrame.bind(window);
 class Child extends HTMLElement {
   values=[];
+  connectedCallback(){if(this.rebuildOnConnect)this.dispatchEvent(new Event('ll-rebuild'));}
   set hass(value){assert.ok(value?.states,'No uninitialized hass');this.values.push(value);}
   getCardSize(){return 3;}
 }
@@ -89,4 +90,14 @@ test('one failed tab is isolated; default/index changes and deletion remain vali
     select(card,99);await flush(card);assert.equal(card.shadowRoot.querySelector('mwc-tab-bar').activeIndex,1);
     assert.throws(()=>card.setConfig({type:'custom:tabbed-card',tabs:[]}),/non-empty/);
   }finally{console.error=original;factory=make;card.remove();}
+});
+
+test('a rebuild requested on initial connection is honored and a failed size estimate stays local',async()=>{
+  calls=[];let first=true;factory=c=>{
+    const child=make(c);child.rebuildOnConnect=first;first=false;return child;
+  };
+  const value=config();value.tabs=[value.tabs[0]];const card=mount(value);await flush(card);
+  assert.equal(calls.length,2);assert.equal(visible(card).rebuildOnConnect,false);
+  visible(card).getCardSize=async()=>{throw new Error('Synthetic size failure');};
+  assert.equal(await card.getCardSize(),1);card.remove();factory=make;
 });

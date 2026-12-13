@@ -26,6 +26,7 @@ function create(config){calls.push(config);return factory ? factory(config) : ma
 function make(config){const child=document.createElement('test-grid-child');child.config=config;return child;}
 window.loadCardHelpers=async()=>({createCardElement:create});
 await import('../dist/tabbed-card.js');
+const {findPreviewTarget}=await import('../.test-build/editor-preview.js');
 after(()=>window.happyDOM.abort());
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
 async function flush(card){for(let i=0;i<5;i++){await tick();await card.updateComplete;}}
@@ -58,7 +59,8 @@ test('resizing and full-row spans preserve instances, source order and metadata 
   assert.deepEqual(initial,config());card.remove();assert.equal(ro.active,false);
   document.body.append(card);await flush(card);
   assert.equal(observers.filter(o=>o.target===card&&o.active).length,1);
-  assert.deepEqual(children(card),refs);assert.equal(calls.length,4);card.remove();
+  assert.deepEqual(children(card),refs);assert.equal(calls.length,4);
+  assert.equal(findPreviewTarget(card,initial.cards[2]),card.shadowRoot.querySelectorAll('.child')[2]);card.remove();
 });
 
 test('only changed child content is recreated; metadata, reordering and equal configs reuse cards',async()=>{

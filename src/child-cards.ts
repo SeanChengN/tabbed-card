@@ -99,6 +99,7 @@ export class ChildCards {
       entry.listener = undefined;
       entry.card = card;
       this.bind(entry);
+      entry.pending = undefined;
       this.changed();
     })().finally(() => { if (current()) entry.pending = undefined; });
   }

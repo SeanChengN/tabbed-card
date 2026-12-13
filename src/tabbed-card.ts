@@ -170,7 +170,8 @@ export class TabbedCard extends LitElement {
   }
 
   public async getCardSize(): Promise<number> {
-    return await this._children.entries[this.selectedTabIndex]?.card?.getCardSize?.() || 1;
+    try { return await this._children.entries[this.selectedTabIndex]?.card?.getCardSize?.() || 1; }
+    catch { return 1; }
   }
 
   render() {

@@ -65,7 +65,7 @@ export class TabbedCardGrid extends LitElement {
     }));
     let total = 0, row = 0, occupied = 0;
     sizes.forEach((size, index) => {
-      const full = this.config?.cards[index].tabbed_grid?.span === 'full';
+      const full = this.config?.cards[index]?.tabbed_grid?.span === 'full';
       if (full && occupied) { total += row; row = 0; occupied = 0; }
       row = Math.max(row, size); occupied += full ? this.columns : 1;
       if (occupied === this.columns) { total += row; row = 0; occupied = 0; }
