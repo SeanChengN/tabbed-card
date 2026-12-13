@@ -7,6 +7,7 @@ export interface ChildCard {
   card?: LovelaceCard;
   pending?: Promise<void>;
   token: number;
+  requested?: boolean;
   listener?: EventListener;
 }
 
@@ -17,10 +18,12 @@ export class ChildCards {
   private active = false;
   private hass?: HomeAssistant;
   private helpers?: Promise<any>;
+  private eager = true;
 
   constructor(private changed: () => void) {}
 
-  configure(configs: CardConfig[]) {
+  configure(configs: CardConfig[], eager = true) {
+    this.eager = eager;
     const available = [...this.entries];
     this.entries = configs.map(config => {
       const signature = JSON.stringify(config);
@@ -29,15 +32,26 @@ export class ChildCards {
       return {config: structuredClone(config), signature, token: 0};
     });
     available.forEach(entry => this.invalidate(entry));
-    if (this.active) this.entries.forEach(entry => this.ensure(entry));
+    if (this.active) this.entries.forEach(entry => {
+      if (this.eager || entry.requested) this.ensure(entry);
+    });
     this.changed();
+  }
+
+  activate(index: number) {
+    const entry = this.entries[index];
+    if (!entry) return;
+    entry.requested = true;
+    if (!this.active) return;
+    if (entry.card) this.sendHass(entry.card);
+    else this.ensure(entry);
   }
 
   connect() {
     this.active = true;
     this.entries.forEach(entry => {
       if (entry.card) { this.bind(entry); this.sendHass(entry.card); }
-      else this.ensure(entry);
+      else if (this.eager || entry.requested) this.ensure(entry);
     });
   }
 

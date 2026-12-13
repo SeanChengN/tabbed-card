@@ -8,9 +8,11 @@ import {spawn} from 'node:child_process';
 
 const binary=process.env.TABBED_CHROMIUM_BINARY;
 assert.ok(binary,'Set TABBED_CHROMIUM_BINARY to a Chromium executable.');
-const output='artifacts/grid-browser';
+const lazy=process.argv.includes('--lazy');
+const initialCreations=lazy?5:6;
+const output=lazy?'artifacts/grid-browser-lazy':'artifacts/grid-browser';
 await fs.mkdir(output,{recursive:true});
-const profile=path.resolve(output,`profile-${Date.now()}`);
+const profile=path.resolve(output,`profile-${lazy?'lazy-':''}${Date.now()}`);
 const bundle=await fs.readFile('dist/tabbed-card.js');
 const fixture=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
   body{margin:0;font:14px system-ui}#host{width:900px}.demo{padding:12px;border:1px solid #888;border-radius:8px;background:#eaf2fa;box-sizing:border-box}
@@ -31,7 +33,7 @@ const fixture=`<!doctype html><meta charset="utf-8"><meta name="viewport" conten
   await import('/bundle.js');
   const grid={type:'custom:tabbed-card-grid',cards:['Total','Balance','Range','Power','Voltage'].map((content,i)=>({type:'markdown',content,...(i===2?{tabbed_grid:{span:'full'}}:{})}))};
   window.card=document.createElement('tabbed-card');card.hass={states:{}};
-  card.setConfig({type:'custom:tabbed-card',options:{tabWidthMode:'equal'},tabs:[{attributes:{label:'Load'},card:grid},{attributes:{label:'Energy'},card:{type:'markdown',content:'Energy'}}]});
+  card.setConfig({type:'custom:tabbed-card',options:{tabWidthMode:'equal',lazyLoad:${lazy}},tabs:[{attributes:{label:'Load'},card:grid},{attributes:{label:'Energy'},card:{type:'markdown',content:'Energy'}}]});
   document.querySelector('#host').append(card);window.ready=true;
 </script>`;
 const server=http.createServer((req,res)=>{
@@ -86,7 +88,7 @@ try{
         overflow:root.scrollWidth>root.clientWidth,creations,stable:businessCards.every(e=>e.isConnected||e.config.content==='Energy')};
     })()`);
     if(width>0){assert.equal(measurement.columns,width>=728?2:1,JSON.stringify({width,...measurement}));assert.equal(measurement.fullWidth,width);assert.equal(measurement.overflow,false);}
-    assert.equal(measurement.creations,6);assert.equal(measurement.stable,true);
+    assert.equal(measurement.creations,initialCreations);assert.equal(measurement.stable,true);
     assert.ok(measurement.rows.every((row,i,rows)=>!i||row>=rows[i-1]));
     measurements.push({width,...measurement});
   }
@@ -107,8 +109,8 @@ try{
   })()`);
   assert.equal(await evaluate('creations'),6);
   assert.deepEqual(errors,[]);
-  await fs.writeFile(`${output}/results.json`,JSON.stringify({measurements,creations:6,resizeAndTabSwitchCreateNoExtraCards:true,errors},null,2)+'\n','utf8');
-  console.log(`PASS: ${measurements.length} real Chromium container widths; desktop/mobile geometry, full row, no overflow, stable instances and repeated tab switches.`);
+  await fs.writeFile(`${output}/results.json`,JSON.stringify({lazyLoad:lazy,measurements,initialCreations,creationsAfterVisitingBothTabs:6,resizeAndTabSwitchCreateNoExtraCards:true,errors},null,2)+'\n','utf8');
+  console.log(`PASS: ${measurements.length} real Chromium container widths; lazy=${lazy}, ${initialCreations} initial business cards and 6 after both tabs; full row, no overflow and stable instances.`);
   await command('Browser.close');
 }finally{
   socket?.close();

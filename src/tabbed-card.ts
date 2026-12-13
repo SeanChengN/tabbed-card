@@ -146,6 +146,7 @@ export class TabbedCard extends LitElement {
       throw new Error("A non-empty tabs array is required.");
     }
     if (config.tabs.some(tab => !tab?.card || typeof tab.card.type !== 'string')) throw new Error('Each tab needs a card type.');
+    if (config.options?.lazyLoad !== undefined && typeof config.options.lazyLoad !== 'boolean') throw new Error('options.lazyLoad must be a boolean.');
     if (!this._config || this._config.options?.defaultTabIndex !== config.options?.defaultTabIndex) {
       this.selectedTabIndex = defaultIndex(config);
     } else {
@@ -159,7 +160,7 @@ export class TabbedCard extends LitElement {
     };
 
     this._children.setHass(this.hass);
-    this._children.configure(config.tabs.map(tab => tab.card));
+    this._children.configure(config.tabs.map(tab => tab.card), config.options?.lazyLoad !== true);
     this._selectionListener();
   }
 
@@ -167,6 +168,9 @@ export class TabbedCard extends LitElement {
     _changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>,
   ): void {
     if (_changedProperties.has("hass")) this._children.setHass(this.hass);
+    if (_changedProperties.has('selectedTabIndex') || _changedProperties.has('_config')) {
+      this._children.activate(this.selectedTabIndex);
+    }
   }
 
   public async getCardSize(): Promise<number> {

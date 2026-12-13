@@ -210,6 +210,10 @@ export class TabbedCardEditor extends HTMLElement {
         }
       });
       widthLabel.append(widthSelect); fields.append(widthLabel);
+      this._input('Lazy-load tab contents', [...this._path, 'options', 'lazyLoad'], fields, 'checkbox', false);
+      const lazyNote = document.createElement('p');
+      lazyNote.textContent = 'Lazy loading creates a tab on its first visit. Leave off for popup or other cards that must initialize before their tab is visited.';
+      body.append(lazyNote);
       // Missing options is created only when the field is changed.
       this._button('Add tab', () => {
         this._change([...this._path, 'tabs'], [...node.tabs, {

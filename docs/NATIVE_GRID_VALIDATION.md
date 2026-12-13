@@ -87,3 +87,11 @@ Observe console errors and listener/observer growth in that runtime.
 The requested cold/warm HA performance comparison (double config, layout-card,
 native grid; first visible chart, WS requests and heap) has not been measured.
 No performance percentage or live HA acceptance is claimed.
+
+## 2026-12-14 follow-up
+
+The user installed beta.5 and confirmed basic chart visibility after a stale
+sibling gzip was renamed recoverably. They authorized continuing P2; see
+[the beta.6 lazy-loading record](LAZY_LOADING_VALIDATION.md) for the incident,
+the new local checks and the remaining live acceptance/performance work. The
+statements above describe the original beta.5 validation, not full live acceptance.

@@ -3,9 +3,9 @@
 A custom card for home assistant that utilizes tabs to segregate individual cards.
 
 This is the [SeanChengN maintained fork](https://github.com/SeanChengN/tabbed-card)
-of kinghat/tabbed-card. Local candidate `v0.4.0-beta.5` adds a responsive content
-grid and child lifecycle fixes. It has not been published or accepted in live
-Home Assistant. The previous published prerelease is `v0.4.0-beta.4`.
+of kinghat/tabbed-card. Local candidate `v0.4.0-beta.6` adds opt-in tab lazy loading
+to the responsive grid and lifecycle fixes. Lazy loading has not been accepted
+in live Home Assistant. The previous published prerelease is `v0.4.0-beta.4`.
 See [maintenance, candidate installation and rollback](docs/MAINTENANCE.md).
 
 ![Tabbed Card](assets/tabbed-card.png)
@@ -26,6 +26,7 @@ type: custom:tabbed-card
 options?:
   defaultTabIndex?: number
   tabWidthMode?: equal | dynamic
+  lazyLoad?: boolean
 styles?:
 attributes?:
   label?: string
@@ -100,6 +101,7 @@ You can apply global and per tab configuration to your card. Global configuratio
 | ----------------- | ------- | ------------------------------ |
 | `defaultTabIndex` | `0`     | tab to display on first render |
 | `tabWidthMode` | unset | `equal` shares the available width; `dynamic` fits labels and scrolls. Unset keeps upstream sizing. |
+| `lazyLoad` | `false` | Create each tab's child on its first visit, then reuse it. |
 
 ```yaml
 type: custom:tabbed-card
@@ -268,13 +270,26 @@ advanced YAML. `tabbed_grid` is preserved in saved YAML and withheld from native
 child editors and runtime card factories. Unknown metadata keys also survive
 child edits. A failed child shows its own diagnostic message.
 
-Tabs still create their direct child cards eagerly and mount only the selected
+Tabs create their direct child cards eagerly by default and mount only the selected
 tab. The tab bar does not wait for every child to finish. Valid `hass` reaches
 all cached tabs; an uninitialized value is never forwarded. Async creations
 that belong to a replaced config or disconnected owner are discarded, and
 `ll-rebuild` replaces the stored child reference with listeners and state intact.
-There is no lazy-loading option in this candidate; it requires separate P0
-acceptance and testing.
+
+Set `options.lazyLoad: true` to create only the initial selected tab, then each
+other tab on its first visit. The tab bar appears independently of async card
+creation. Quick switches share pending work; returning to a visited tab reuses
+its card and synchronizes the latest valid state before mounting. All created
+tabs keep receiving state, including cached inactive tabs. There is no
+destroy-on-hide behavior, and cached cards can still perform background work.
+
+An unvisited lazy tab has no child instance or global listeners. Keep lazy
+loading off for containers with popup hash/deep-link or other behavior that
+must initialize before first visiting that tab. Preview selection can create
+its target tab without persisting that selection or steering a normal card.
+The editor has an explicit lazy-loading checkbox; existing YAML is unchanged.
+See [the opt-in example](examples/lazy-tabs.yaml) and
+[P2 validation](docs/LAZY_LOADING_VALIDATION.md).
 
 To migrate a layout-card grid, replace the container type, remove `layout_type`
 and `layout`, and remove child `view_layout.grid-area`. Keep the `cards` array

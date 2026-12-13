@@ -163,6 +163,16 @@ test('width reset retains newly changed defaults and unknown options', () => {
   assert.equal(editor._config.options.tabWidthMode,undefined);editor.remove();
 });
 
+test('lazy loading is opt-in and form changes preserve unknown options across width resets',()=>{
+  const editor=create();const checkbox=editor.shadowRoot.querySelector('[aria-label="Lazy-load tab contents"]');
+  assert.equal(checkbox.checked,false);assert.equal(editor._config.options.lazyLoad,undefined);
+  checkbox.checked=true;checkbox.dispatchEvent(new Event('change'));assert.equal(editor._config.options.lazyLoad,true);
+  const width=editor.shadowRoot.querySelector('[aria-label="Tab width"]');width.value='equal';width.dispatchEvent(new Event('change'));
+  width.value='';width.dispatchEvent(new Event('change'));assert.equal(editor._config.options.lazyLoad,true);
+  assert.deepEqual(editor._config.options.futureOption,fixture.options.futureOption);
+  checkbox.checked=false;checkbox.dispatchEvent(new Event('change'));assert.equal(editor._config.options.lazyLoad,false);editor.remove();
+});
+
 test('responsive grid forms, native editors and YAML preserve child spans and unknown settings',async()=>{
   const initial=structuredClone(fixture);
   initial.tabs[0].card={type:'custom:tabbed-card-grid',future:{keep:true},cards:[

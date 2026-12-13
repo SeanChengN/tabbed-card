@@ -26,7 +26,7 @@ export interface TabConfig {
 }
 
 export interface TabbedCardConfig extends CardConfig {
-  options?: { defaultTabIndex?: number; tabWidthMode?: "equal" | "dynamic"; [key: string]: unknown };
+  options?: { defaultTabIndex?: number; tabWidthMode?: "equal" | "dynamic"; lazyLoad?: boolean; [key: string]: unknown };
   styles?: Record<string, string>;
   attributes?: TabConfig["attributes"];
   tabs: TabConfig[];
