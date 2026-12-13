@@ -1,3 +1,15 @@
+# v0.4.0-beta.6 local candidate (unpublished)
+
+Adds `options.lazyLoad: true` and a visual-editor checkbox. The default stays
+eager. Lazy tabs create once on first visit, share pending async work, reuse
+cached instances and retain state propagation to every created tab. Preview
+selection can load an unvisited target. Hidden cards are not destroyed.
+
+Candidate packages now include a matching optional `tabbed-card.js.gz`, its
+SHA256 and manifest hash. Installation guidance explains why a stale sibling
+gzip can serve an older version after replacing only the JavaScript.
+See [P2 validation and remaining live checks](LAZY_LOADING_VALIDATION.md).
+
 # v0.4.0-beta.5 local candidate (unpublished)
 
 Adds `custom:tabbed-card-grid` in the same resource, with container-width
