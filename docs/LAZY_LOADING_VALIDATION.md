@@ -69,11 +69,14 @@ acceptance cases. On this continuation, browser selection and inventory calls
 both timed out; no further live UI verification could be completed. The browser
 connection blocker does not affect the local browser/test evidence above.
 
-Beta.6 has not replaced the live resource and the live dashboard has not been
-switched to lazy mode. Live HA version, ApexCharts version and the full live
-interaction matrix still need to be recorded during that acceptance. Test lazy
-mode only on the separate power-dashboard candidate, keep the other tab/popup
-containers eager, and retain the beta.5 bundle and eager YAML for rollback.
+On 2026-12-14, the user reported replacing the resource with beta.6, refreshing,
+using the lazy-enabled YAML and seeing charts display normally. This is
+user-confirmed basic lazy-mode chart visibility; the deployed bundle hash and
+runtime creation counts were not independently rechecked because browser
+control remained unavailable. Live HA/ApexCharts versions and the sidebar/mobile,
+brush/sync, all-tab, navigation and extended lifecycle matrix remain pending.
+Keep lazy mode scoped to the separate power-dashboard candidate, keep the other
+tab/popup containers eager, and retain beta.5 and the eager YAML for rollback.
 
 The planned three-way cold/warm HA performance comparison is still outstanding.
 Initialization counts in synthetic fixtures do not establish real history-WS
