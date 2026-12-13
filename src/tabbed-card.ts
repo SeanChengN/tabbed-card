@@ -13,6 +13,7 @@ import {
 } from "custom-card-helpers";
 import "./registry-patch.ts";
 import "./tabbed-card-editor";
+import "./responsive-grid";
 import "@material/mwc-tab-bar";
 import "@material/mwc-tab";
 
@@ -37,6 +38,7 @@ interface RenderedTab {
 @customElement("tabbed-card")
 export class TabbedCard extends LitElement {
   static styles = css`
+    :host, section, article { min-width: 0; }
     /* MWC centers a 24px icon slot. Avoid HA's inline SVG baseline shifting
        the glyph down inside that slot, including when the icon is stacked. */
     mwc-tab > ha-icon[slot="icon"] {

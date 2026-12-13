@@ -1,0 +1,43 @@
+type: custom:tabbed-card
+options:
+  defaultTabIndex: 0
+  tabWidthMode: equal
+tabs:
+  - attributes:
+      label: Load
+    card:
+      type: custom:tabbed-card-grid
+      max_columns: 2
+      min_column_width: 360
+      gap: 8
+      cards:
+        - type: markdown
+          content: Total power (example)
+        - type: markdown
+          content: Phase balance (example)
+        - type: markdown
+          content: Shared time selector (example)
+          tabbed_grid:
+            span: full
+        - type: markdown
+          content: Phase power (example)
+        - type: markdown
+          content: Phase voltage (example)
+  - attributes:
+      label: Energy
+    card:
+      type: custom:tabbed-card-grid
+      cards:
+        - type: markdown
+          content: Daily energy (example)
+        - type: markdown
+          content: Monthly energy (example)
+  - attributes:
+      label: Grid
+    card:
+      type: custom:tabbed-card-grid
+      cards:
+        - type: markdown
+          content: Tariff (example)
+        - type: markdown
+          content: Cost composition (example)

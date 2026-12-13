@@ -215,6 +215,65 @@ tabs:
 Thanks for the support and services provided ![Home Assistant](https://avatars.githubusercontent.com/u/13844975?s=24) [Home Assistant](https://www.home-assistant.io/), ![HACS](https://avatars.githubusercontent.com/u/56713226?s=24) [HACS](https://hacs.xyz/) and ![lit](https://avatars.githubusercontent.com/u/18489846?s=24) [lit](https://lit.dev/) 🥰 Aslo, thanks to the [swipe-card](https://github.com/bramkragten/swipe-card) for inspiration and all of the other open source cards/projects as references.
 
 
+## Responsive content grid
+
+`custom:tabbed-card-grid` is included in the same `tabbed-card.js` resource. It
+works inside `tabs[].card` or as a standalone card, without layout-card. Existing
+tabs, vertical/horizontal stacks and HA grids keep their configuration and behavior.
+`options.tabWidthMode` still controls only the tab bar.
+
+| Property | Default | Allowed values |
+| --- | --- | --- |
+| `cards` | required | Ordered array of child card configurations; an empty array is allowed |
+| `max_columns` | `2` | Integer from 1 to 4 |
+| `min_column_width` | `360` | Positive CSS pixel width |
+| `gap` | `8` | Non-negative CSS pixels |
+| Child `tabbed_grid.span` | `1` | `1` or `full` (whole row) |
+
+```yaml
+type: custom:tabbed-card
+tabs:
+  - attributes:
+      label: Load
+    card:
+      type: custom:tabbed-card-grid
+      max_columns: 2
+      min_column_width: 360
+      gap: 8
+      cards:
+        - type: markdown
+          content: Total power (example)
+        - type: markdown
+          content: Phase balance (example)
+        - type: markdown
+          content: Shared time selector (example)
+          tabbed_grid:
+            span: full
+        - type: markdown
+          content: Phase power (example)
+        - type: markdown
+          content: Phase voltage (example)
+```
+
+Columns follow the **container content width**, including sidebar and preview
+panel changes. With the defaults, two columns start at 728px. An initially hidden
+or disconnected grid starts at one column. Resizing changes only CSS layout,
+preserving child instances and source order. Full-row cards remain full-width
+on phones. No fixed card height, extra `ha-card` background, or dense reordering
+is imposed. HA Sections handles the outer `grid_options`; the inner grid exposes
+`getGridOptions()` with automatic rows and an estimated `getCardSize()`.
+
+The editor offers grid settings, child span, recursive container navigation and
+advanced YAML. `tabbed_grid` is preserved in saved YAML and withheld from native
+child editors and runtime card factories. Unknown metadata keys also survive
+child edits. A failed child shows its own diagnostic message.
+
+To migrate a layout-card grid, replace the container type, remove `layout_type`
+and `layout`, and remove child `view_layout.grid-area`. Keep the `cards` array
+in reading order and mark the shared selector with `tabbed_grid.span: full`.
+Keep chart entities, sync groups, brush and follow options as they were.
+See [the synthetic three-tab example](examples/responsive-grid.yaml).
+
 ## Visual editor
 
 The native editor supports tabs and nested card collections, including grids,

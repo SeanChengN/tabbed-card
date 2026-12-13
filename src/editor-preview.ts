@@ -23,7 +23,7 @@ export function findPreviewTarget(root: HTMLElement, config: unknown): HTMLEleme
   const signature = JSON.stringify(config);
   function visit(element: HTMLElement): HTMLElement | undefined {
     // hui-card exposes its config publicly. Do not inspect private plugin state.
-    if (element.tagName.toLowerCase() === "hui-card" &&
+    if ((element.tagName.toLowerCase() === "hui-card" || element.hasAttribute('data-tabbed-grid-card')) &&
       JSON.stringify((element as any).config) === signature) return element;
     for (const child of [...element.children, ...Array.from(element.shadowRoot?.children || [])]) {
       const match = visit(child as HTMLElement); if (match) return match;

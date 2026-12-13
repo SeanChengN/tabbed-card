@@ -3,6 +3,13 @@ import type { LovelaceCardConfig } from "custom-card-helpers";
 export type ConfigPath = (string | number)[];
 export type CardConfig = LovelaceCardConfig & Record<string, any>;
 
+export interface ResponsiveGridConfig extends CardConfig {
+  max_columns?: number;
+  min_column_width?: number;
+  gap?: number;
+  cards: CardConfig[];
+}
+
 export interface TabConfig {
   card: CardConfig;
   styles?: Record<string, string>;

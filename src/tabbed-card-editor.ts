@@ -2,19 +2,22 @@ import type { HomeAssistant, LovelaceConfig } from "custom-card-helpers";
 import type { CardConfig, ConfigPath, TabConfig, TabbedCardConfig } from "./types";
 import { caption, editList, readAt, replaceAt } from "./editor-model";
 import { clearPreview, selectForPreview } from "./editor-preview";
+import { childConfig, validateGrid } from "./grid-layout";
+import type { ResponsiveGridConfig } from "./types";
 
 const CONTAINERS = new Set([
   'custom:tabbed-card', 'custom:expander-card', 'custom:vertical-stack-in-card',
-  'vertical-stack', 'horizontal-stack', 'grid',
+  'vertical-stack', 'horizontal-stack', 'grid', 'custom:tabbed-card-grid',
 ]);
 const LABELS = {
   'custom:tabbed-card': 'Tabbed Card', 'picture-elements': 'Picture elements',
   'custom:expander-card': 'Expander', 'custom:vertical-stack-in-card': 'Stack in card',
   'vertical-stack': 'Vertical stack', 'horizontal-stack': 'Horizontal stack', 'grid': 'Grid',
+  'custom:tabbed-card-grid': 'Responsive grid',
 };
 
 export class TabbedCardEditor extends HTMLElement {
-  private _config!: TabbedCardConfig;
+  private _config!: CardConfig;
   private _path: ConfigPath = [];
   private _trail: {path: ConfigPath; name: string}[] = [];
   private _sequence = 0;
@@ -32,8 +35,9 @@ export class TabbedCardEditor extends HTMLElement {
     this._sequence = 0;
   }
 
-  setConfig(config: TabbedCardConfig) {
-    if (!config || !Array.isArray(config.tabs)) throw new Error('A tabs array is required.');
+  setConfig(config: TabbedCardConfig | ResponsiveGridConfig) {
+    if (config?.type === 'custom:tabbed-card-grid') validateGrid(config as ResponsiveGridConfig);
+    else if (!config || !Array.isArray(config.tabs)) throw new Error('A tabs array is required.');
     this._config = structuredClone(config);
     if (!readAt(this._config, this._path)) { this._path = []; this._trail = []; }
     // HA echoes emitted configurations; keep the child editor and focus intact.
@@ -92,7 +96,7 @@ export class TabbedCardEditor extends HTMLElement {
     if (kind === 'checkbox') input.checked = Boolean(current ?? fallback);
     else input.value = String(current ?? fallback);
     input.addEventListener('change', () => {
-      if (kind === 'number' && (!Number.isInteger(input.valueAsNumber) || input.valueAsNumber < 0 || input.valueAsNumber > Number(input.max || Infinity))) { input.setCustomValidity('Use a non-negative integer'); input.reportValidity(); return; }
+      if (kind === 'number' && (!Number.isFinite(input.valueAsNumber) || (input.step !== 'any' && !Number.isInteger(input.valueAsNumber)) || input.valueAsNumber < Number(input.min || 0) || input.valueAsNumber > Number(input.max || Infinity))) { input.setCustomValidity('Use a number within the allowed range'); input.reportValidity(); return; }
       input.setCustomValidity('');
       this._change(path, kind === 'checkbox' ? input.checked :
         kind === 'number' ? input.valueAsNumber : input.value);
@@ -158,6 +162,26 @@ export class TabbedCardEditor extends HTMLElement {
     }
     const fields = document.createElement('div'); fields.className = 'fields'; body.append(fields);
 
+    if (node.type === 'custom:tabbed-card-grid') {
+      const max = this._input('Maximum columns (1–4)', [...this._path, 'max_columns'], fields, 'number', 2);
+      max.min = '1'; max.max = '4';
+      const min = this._input('Minimum column width (px)', [...this._path, 'min_column_width'], fields, 'number', 360);
+      min.min = '0.000001'; min.step = 'any';
+      this._input('Gap (px)', [...this._path, 'gap'], fields, 'number', 8).step = 'any';
+    }
+    if (readAt(this._config, this._path.slice(0, -2))?.type === 'custom:tabbed-card-grid' && this._path.at(-2) === 'cards') {
+      const label = document.createElement('label'); label.textContent = 'Grid span';
+      const select = document.createElement('select'); select.setAttribute('aria-label', 'Grid span');
+      for (const [value, text] of [['1', 'One column'], ['full', 'Full row']]) {
+        const option = document.createElement('option'); option.value = value; option.textContent = text; select.append(option);
+      }
+      select.value = node.tabbed_grid?.span === 'full' ? 'full' : '1';
+      select.addEventListener('change', () => this._change([...this._path, 'tabbed_grid'], {
+        ...readAt(this._config, [...this._path, 'tabbed_grid']), span: select.value === 'full' ? 'full' : 1,
+      }));
+      label.append(select); fields.append(label);
+    }
+
     if (popup) {
       const note = document.createElement('p');
       note.textContent = 'Edit popup settings here and select its child cards below. Use container YAML for advanced popup settings.';
@@ -214,6 +238,10 @@ export class TabbedCardEditor extends HTMLElement {
       node.cards.forEach((card: CardConfig, index: number) => this._child(`${index + 1}. ${caption(card)}`,
         [...this._path, 'cards', index], body, [...this._path, 'cards'], index));
       this._button('Add child card', () => this._showPicker(body, [...this._path, 'cards']), body, true);
+      this._button('Add responsive grid', () => {
+        this._change([...this._path, 'cards'], [...readAt(this._config, [...this._path, 'cards']), {type: 'custom:tabbed-card-grid', cards: []}]);
+        this._render();
+      }, body, true);
     }
 
     if (container) return;
@@ -249,14 +277,21 @@ export class TabbedCardEditor extends HTMLElement {
       this._native = editor;
       editor.hass = this.hass; editor.lovelace = this._lovelace;
       if (yaml) editor.GUImode = false;
-      editor.value = structuredClone(node);
+      const gridChild = readAt(this._config, this._path.slice(0, -2))?.type === 'custom:tabbed-card-grid' && this._path.at(-2) === 'cards';
+      editor.value = gridChild ? childConfig(node) : structuredClone(node);
       editor.addEventListener('config-changed', (event: CustomEvent) => {
         event.stopPropagation();
         const detail = event.detail;
         if (sequence !== this._sequence || !detail?.config || detail.error) return;
         // HA emits on initialization and mode changes as well as real edits.
-        if (JSON.stringify(detail.config) === JSON.stringify(readAt(this._config, this._path))) return;
-        this._change(this._path, detail.config);
+        const current = readAt(this._config, this._path);
+        const value = gridChild && current.tabbed_grid !== undefined
+          ? {...detail.config, tabbed_grid: structuredClone(current.tabbed_grid)} : detail.config;
+        if (JSON.stringify(value) === JSON.stringify(current)) return;
+        if (value.type === 'custom:tabbed-card-grid') {
+          try { validateGrid(value); } catch { return; }
+        }
+        this._change(this._path, value);
       });
       editor.addEventListener('GUImode-changed', (event: CustomEvent) => event.stopPropagation());
       if (!yaml) this._button('Toggle child form / YAML', () => editor.toggleMode(), host, true);
